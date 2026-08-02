@@ -101,7 +101,21 @@ export const Billing = () => {
       });
     } else {
       setSelectedId(null);
-      setFormData(initialForm);
+      
+      // Calculate next jobId
+      let maxJobNumber = 0;
+      invoices.forEach(inv => {
+        if (inv.jobId) {
+          const match = inv.jobId.match(/-(\d+)$/);
+          if (match) {
+            const num = parseInt(match[1], 10);
+            if (num > maxJobNumber) maxJobNumber = num;
+          }
+        }
+      });
+      const nextJobId = `JOB-${String(maxJobNumber + 1).padStart(3, '0')}`;
+      
+      setFormData({ ...initialForm, jobId: nextJobId });
     }
   };
 
