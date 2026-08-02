@@ -142,7 +142,17 @@ export const Billing = () => {
     } else {
       const typePrefix = formData.type === 'receipt' ? (settings.receiptPrefix || 'REC-') : (settings.invoicePrefix || 'INV-');
       const sameTypeInvoices = invoices.filter(i => i.type === formData.type);
-      const newId = `${typePrefix}2026-${String(sameTypeInvoices.length + 1).padStart(3, '0')}`;
+      
+      let maxNumber = 0;
+      sameTypeInvoices.forEach(inv => {
+        const match = inv.id.match(/-(\d+)$/);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num > maxNumber) maxNumber = num;
+        }
+      });
+      
+      const newId = `${typePrefix}2026-${String(maxNumber + 1).padStart(3, '0')}`;
       
       const newInv = {
         id: newId,
