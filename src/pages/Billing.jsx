@@ -166,7 +166,7 @@ export const Billing = () => {
       if (settings.lineChannelToken && settings.lineTargetId) {
         const total = calcTotal(newInv.items).toLocaleString();
         const typeName = newInv.type === 'receipt' ? 'ใบเสร็จรับเงิน' : 'ใบแจ้งหนี้';
-        const message = `\n[ออก${typeName}ใหม่]\nรหัส: ${newInv.id}\nลูกค้า: ${newInv.customer}\nรถ: ${newInv.vehicleModel} (${newInv.licensePlate})\nยอดรวม: ฿${total}\nสถานะ: ${newInv.status}`;
+        const message = `\n[ออก${typeName}ใหม่]\nรหัส: ${newInv.id}\nลูกค้า: ${newInv.customer}\nรถ: ${newInv.vehicleModel} (${newInv.licensePlate})\nยอดรวม: ฿${total}\nวิธีชำระ: ${newInv.paymentMethod || '-'}\nสถานะ: ${newInv.status}`;
         
         const notifyUrl = window.location.hostname.includes('netlify.app') 
           ? '/.netlify/functions/notify' 
@@ -270,6 +270,7 @@ export const Billing = () => {
                 <th>วันที่</th>
                 <th>ลูกค้า</th>
                 <th>ยอดรวม</th>
+                <th>วิธีชำระ</th>
                 <th>สถานะ</th>
                 <th>จัดการ</th>
               </tr>
@@ -291,6 +292,13 @@ export const Billing = () => {
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{inv.vehicleModel} · {inv.licensePlate}</div>
                   </td>
                   <td style={{ fontWeight: 600, color: 'var(--text-main)' }}>฿{calcTotal(inv.items).toLocaleString()}</td>
+                  <td>
+                    {inv.paymentMethod ? (
+                      <span className="badge" style={{ background: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6' }}>{inv.paymentMethod}</span>
+                    ) : (
+                      <span style={{ color: 'var(--text-muted)' }}>-</span>
+                    )}
+                  </td>
                   <td>
                     {inv.status === 'ชำระแล้ว'
                       ? <span className="badge badge-completed">{inv.status}</span>
