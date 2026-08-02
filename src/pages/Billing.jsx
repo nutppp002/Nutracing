@@ -158,7 +158,11 @@ export const Billing = () => {
         const typeName = newInv.type === 'receipt' ? 'ใบเสร็จรับเงิน' : 'ใบแจ้งหนี้';
         const message = `\n[ออก${typeName}ใหม่]\nรหัส: ${newInv.id}\nลูกค้า: ${newInv.customer}\nรถ: ${newInv.vehicleModel} (${newInv.licensePlate})\nยอดรวม: ฿${total}\nสถานะ: ${newInv.status}`;
         
-        fetch('/api/notify', {
+        const notifyUrl = window.location.hostname.includes('netlify.app') 
+          ? '/.netlify/functions/notify' 
+          : '/api/notify';
+
+        fetch(notifyUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 
