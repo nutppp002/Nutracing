@@ -1,16 +1,19 @@
 import { useState, useEffect } from 'react';
 import { Header } from '../components/Header';
-import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useLocalStorage, triggerRefresh } from '../hooks/useLocalStorage';
 import { Save, Store, MapPin, Phone, FileText, Palette, Users as UsersIcon, Shield } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 const defaultSettings = {
-  storeName: 'MotoFix',
-  address: '123 ซอยช่างยนต์ ถนนมอเตอร์ไซค์ กรุงเทพฯ 10110',
-  phone: '02-123-4567, 089-999-8888',
-  taxId: '0105555555555',
+  storeName: 'บริษัท โอ๊โท โมโต เวลธ์ จำกัด',
+  address: '14 ซอย ฉิมพลี 3 แขวงฉิมพลี เขตตลิ่งชัน กรุงเทพฯ 10170',
+  phone: '0655618065',
+  taxId: '0105569118640',
   invoicePrefix: 'INV-',
+  receiptPrefix: 'REC-',
   themeColor: '#6366f1',
+  lineChannelToken: '',
+  lineTargetId: '',
 };
 
 export const Settings = () => {
@@ -18,14 +21,21 @@ export const Settings = () => {
   const [formData, setFormData] = useState(settings);
   const [savedMessage, setSavedMessage] = useState(false);
 
+  useEffect(() => {
+    if (settings) {
+      setFormData(settings);
+    }
+  }, [settings]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSettings(formData);
+    await setSettings(formData);
+    triggerRefresh();
     setSavedMessage(true);
     setTimeout(() => setSavedMessage(false), 3000);
   };
@@ -76,10 +86,38 @@ export const Settings = () => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  คำนำหน้าเลขใบเสร็จ (เช่น INV-)
+                  คำนำหน้าเลขใบแจ้งหนี้ (เช่น INV-)
                 </label>
                 <input type="text" name="invoicePrefix" value={formData.invoicePrefix} onChange={handleChange} className="form-control" />
               </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  คำนำหน้าเลขใบเสร็จ (เช่น REC-)
+                </label>
+                <input type="text" name="receiptPrefix" value={formData.receiptPrefix} onChange={handleChange} className="form-control" />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Store size={16} /> LINE Messaging API (Channel Access Token)
+                </label>
+                <input type="password" name="lineChannelToken" value={formData.lineChannelToken || ''} onChange={handleChange} className="form-control" placeholder="ใส่ Channel Access Token (Long-lived) จาก LINE Developers" />
+                <small style={{ color: 'var(--text-muted)' }}>* จำเป็นต้องใช้คู่กับ Target ID ด้านล่าง</small>
+              </div>
+
+              <div className="form-group" style={{ marginBottom: 0 }}>
+                <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Store size={16} /> LINE Target ID (User ID / Group ID)
+                </label>
+                <input type="text" name="lineTargetId" value={formData.lineTargetId || ''} onChange={handleChange} className="form-control" placeholder="ใส่ User ID หรือ Group ID ที่ต้องการส่งข้อความไป" />
+                <small style={{ color: 'var(--text-muted)' }}>* เช่น U123... หรือ C123... (หากไม่ต้องการแจ้งเตือนให้เว้นว่างไว้)</small>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '1rem' }}>
 
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

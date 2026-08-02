@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { Header } from '../components/Header';
-import { Plus, Search, Edit2, Trash2, Eye, X, Package, AlertTriangle, TrendingDown, Archive } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, Eye, X, Package, AlertTriangle, TrendingDown, Archive, Upload } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 export const Inventory = () => {
   const [parts, setParts] = useLocalStorage('motofix_inventory', [
@@ -19,6 +20,7 @@ export const Inventory = () => {
   const [selectedPartId, setSelectedPartId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('ทั้งหมด');
+  const fileInputRef = useRef(null);
 
   const initialFormState = {
     name: '',
@@ -60,6 +62,50 @@ export const Inventory = () => {
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const bstr = evt.target.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const data = XLSX.utils.sheet_to_json(ws);
+        
+        if (data && data.length > 0) {
+          let currentId = parts.length + 1;
+          const newParts = data.map((row) => {
+            const partId = 'P-' + String(currentId++).padStart(3, '0');
+            return {
+              id: partId,
+              name: row['ชื่ออะไหล่'] || row['name'] || `อะไหล่ใหม่`,
+              category: row['หมวดหมู่'] || row['category'] || 'อื่นๆ',
+              brand: row['ยี่ห้อ'] || row['brand'] || '-',
+              costPrice: Number(row['ต้นทุน'] || row['costPrice']) || 0,
+              sellPrice: Number(row['ราคาขาย'] || row['sellPrice']) || 0,
+              stock: Number(row['สต็อก'] || row['stock']) || 0,
+              minStock: Number(row['สต็อกขั้นต่ำ'] || row['minStock']) || 0,
+              unit: row['หน่วย'] || row['unit'] || 'ชิ้น'
+            };
+          });
+          
+          setParts(prev => [...prev, ...newParts]);
+          alert(`นำเข้าข้อมูลสำเร็จ ${newParts.length} รายการ`);
+        } else {
+          alert('ไม่พบข้อมูลในไฟล์ Excel');
+        }
+      } catch (error) {
+        console.error('Error parsing Excel:', error);
+        alert('เกิดข้อผิดพลาดในการอ่านไฟล์ Excel');
+      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    };
+    reader.readAsBinaryString(file);
   };
 
   const openModal = (mode, part = null) => {
@@ -184,9 +230,21 @@ export const Inventory = () => {
               ))}
             </select>
           </div>
-          <button className="btn btn-primary" onClick={() => openModal('add')}>
-            <Plus size={18} /> เพิ่มอะไหล่ใหม่
-          </button>
+          <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <input 
+              type="file" 
+              accept=".xlsx, .xls, .csv" 
+              style={{ display: 'none' }} 
+              ref={fileInputRef}
+              onChange={handleFileUpload}
+            />
+            <button className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
+              <Upload size={18} /> นำเข้า Excel
+            </button>
+            <button className="btn btn-primary" onClick={() => openModal('add')}>
+              <Plus size={18} /> เพิ่มอะไหล่ใหม่
+            </button>
+          </div>
         </div>
 
         <div className="table-container">

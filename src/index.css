@@ -255,8 +255,13 @@ p {
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .table-container {
@@ -315,6 +320,8 @@ tr:hover {
   max-height: 90vh;
   overflow-y: auto;
   position: relative;
+  background: #1e2128 !important;
+  backdrop-filter: none !important;
 }
 
 .modal-close {
@@ -334,12 +341,43 @@ tr:hover {
 
 /* Print Styles */
 @media print {
+  @page slip {
+    size: 80mm auto;
+    margin: 0;
+  }
+
+  @page a4 {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
   body {
     background: white !important;
+    margin: 0 !important;
   }
 
   body * {
     visibility: hidden;
+  }
+
+  /* Prevent hidden elements from taking up height and creating blank pages */
+  .sidebar,
+  .main-content > div > :not(.modal-backdrop) {
+    display: none !important;
+  }
+
+  .app-container,
+  .main-content,
+  .animate-fade-in {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .modal-backdrop {
+    position: static !important;
+    background: transparent !important;
   }
 
   .print-area,
@@ -347,13 +385,12 @@ tr:hover {
     visibility: visible;
   }
 
+  /* Shared base */
   .print-area {
-    position: absolute !important;
+    position: relative !important;
     left: 0 !important;
     top: 0 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 2rem !important;
+    box-sizing: border-box !important;
     background: white !important;
     color: black !important;
     box-shadow: none !important;
@@ -362,26 +399,93 @@ tr:hover {
     -webkit-backdrop-filter: none !important;
   }
 
-  .print-area p,
-  .print-area span,
-  .print-area td,
-  .print-area th,
-  .print-area h2,
-  .print-area div,
-  .print-area strong {
-    color: black !important;
-    border-color: #ccc !important;
+  /* SLIP SPECIFIC */
+  .print-slip {
+    page: slip;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    min-height: 0 !important;
+    height: auto !important;
+    display: block !important;
+    margin: 0 auto !important;
+    padding: 2mm 4mm !important;
   }
 
-  .print-area .badge {
+  .print-slip p,
+  .print-slip span,
+  .print-slip td,
+  .print-slip th,
+  .print-slip h2,
+  .print-slip div,
+  .print-slip strong {
+    color: black !important;
+    border-color: #ccc !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+  }
+
+  .print-slip h2 {
+    font-size: 14px !important;
+    text-align: center !important;
+  }
+
+  .print-slip .badge {
     border: 1px solid black !important;
     color: black !important;
     background: transparent !important;
   }
 
+  /* Compact Tables for 80mm */
+  .print-slip table th, 
+  .print-slip table td {
+    padding: 2px 1px !important;
+    font-size: 10px !important;
+    word-wrap: break-word !important;
+  }
+
+  /* Force stack header for slip */
+  .print-slip > div:nth-of-type(1) {
+    display: block !important;
+    text-align: center !important;
+    border-bottom: 1px dashed #ccc !important;
+    padding-bottom: 5px !important;
+    margin-bottom: 5px !important;
+  }
+  
+  .print-slip > div:nth-of-type(1) > div {
+    display: block !important;
+    text-align: center !important;
+    width: 100% !important;
+    margin-bottom: 2px !important;
+  }
+
+  /* A4 SPECIFIC (For Summary Report) */
+  .print-a4 {
+    page: a4;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 100vh !important;
+    height: auto !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-a4 p,
+  .print-a4 span,
+  .print-a4 td,
+  .print-a4 th,
+  .print-a4 h2,
+  .print-a4 div,
+  .print-a4 strong {
+    color: black !important;
+    border-color: #ccc !important;
+  }
+
   /* Hide buttons during print */
   .print-area button,
-  .print-area .modal-close {
+  .print-area .modal-close,
+  .no-print {
     display: none !important;
   }
 }
