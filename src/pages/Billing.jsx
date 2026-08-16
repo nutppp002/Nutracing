@@ -67,9 +67,10 @@ export const Billing = () => {
     receiptPrefix: 'REC-',
   });
   const [inventoryParts] = useLocalStorage('motofix_inventory', []);
+  const todayDate = new Date().toISOString().split('T')[0];
   const [search, setSearch] = useState('');
-  const [startDate, setStartDate] = useState('');
-  const [endDate, setEndDate] = useState('');
+  const [startDate, setStartDate] = useState(todayDate);
+  const [endDate, setEndDate] = useState(todayDate);
   const [filterType, setFilterType] = useState('all');
   const [modalMode, setModalMode] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
@@ -210,6 +211,7 @@ export const Billing = () => {
     }
   };
 
+  const todayReceiptsTotal = invoices.filter(i => i.type === 'receipt' && i.date === todayDate).reduce((s, inv) => s + calcTotal(inv.items), 0);
   const totalReceipts = filtered.filter(i => i.type === 'receipt').reduce((s, inv) => s + calcTotal(inv.items), 0);
   const totalInvoices = filtered.filter(i => i.type === 'invoice').reduce((s, inv) => s + calcTotal(inv.items), 0);
 
@@ -222,6 +224,10 @@ export const Billing = () => {
 
       {/* Summary Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+        <div className="glass-panel" style={{ borderTop: '4px solid #3b82f6' }}>
+          <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>ยอดรวมใบเสร็จ (วันนี้)</p>
+          <h2 style={{ fontSize: '1.75rem', marginBottom: 0, color: '#3b82f6' }}>฿{todayReceiptsTotal.toLocaleString()}</h2>
+        </div>
         <div className="glass-panel" style={{ borderTop: '4px solid var(--success)' }}>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>ยอดรวมใบเสร็จรับเงิน</p>
           <h2 style={{ fontSize: '1.75rem', marginBottom: 0, color: 'var(--success)' }}>฿{totalReceipts.toLocaleString()}</h2>
