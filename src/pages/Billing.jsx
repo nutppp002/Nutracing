@@ -181,7 +181,8 @@ export const Billing = () => {
       if (settings.lineChannelToken && settings.lineTargetId) {
         const total = calcTotal(newInv.items).toLocaleString();
         const typeName = newInv.type === 'receipt' ? 'ใบเสร็จรับเงิน' : 'ใบแจ้งหนี้';
-        const message = `\n[ออก${typeName}ใหม่]\nรหัส: ${newInv.id}\nลูกค้า: ${newInv.customer}\nรถ: ${newInv.vehicleModel} (${newInv.licensePlate})\nยอดรวม: ฿${total}\nวิธีชำระ: ${newInv.paymentMethod || '-'}\nสถานะ: ${newInv.status}`;
+        const itemsList = newInv.items.map(item => `- ${item.description} (x${item.qty})`).join('\n');
+        const message = `\n[ออก${typeName}ใหม่]\nรหัส: ${newInv.id}\nลูกค้า: ${newInv.customer}\nรถ: ${newInv.vehicleModel} (${newInv.licensePlate})\n\nรายการ:\n${itemsList}\n\nยอดรวม: ฿${total}\nวิธีชำระ: ${newInv.paymentMethod || '-'}\nสถานะ: ${newInv.status}`;
         
         const notifyUrl = window.location.hostname.includes('netlify.app') 
           ? '/.netlify/functions/notify' 
