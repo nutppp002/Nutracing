@@ -182,8 +182,23 @@ export const Billing = () => {
         const total = calcTotal(newInv.items).toLocaleString();
         const typeName = newInv.type === 'receipt' ? 'ใบเสร็จรับเงิน' : 'ใบแจ้งหนี้';
         const itemsList = newInv.items.map(item => `- ${item.description} (x${item.qty})`).join('\n');
-        const message = `\n[ออก${typeName}ใหม่]\nรหัส: ${newInv.id}\nลูกค้า: ${newInv.customer}\nรถ: ${newInv.vehicleModel} (${newInv.licensePlate})\n\nรายการ:\n${itemsList}\n\nยอดรวม: ฿${total}\nวิธีชำระ: ${newInv.paymentMethod || '-'}\nสถานะ: ${newInv.status}`;
-        
+
+        // สรุปยอดใบเสร็จของวันนี้ แยกตามวิธีชำระ (รวมใบที่เพิ่งออก)
+        const todayReceipts = [newInv, ...invoices].filter(i => i.type === 'receipt' && i.date === newInv.date);
+        const sumReceipts = (list) => list.reduce((s, i) => s + calcTotal(i.items), 0);
+        const cashTotal = sumReceipts(todayReceipts.filter(i => (i.paymentMethod || 'เงินสด') === 'เงินสด'));
+        const transferTotal = sumReceipts(todayReceipts.filter(i => i.paymentMethod === 'โอนเงิน'));
+        const cardTotal = sumReceipts(todayReceipts.filter(i => i.paymentMethod === 'บัตรเครดิต'));
+        const dailySummary = [
+          `สรุปยอดวันนี้ (${newInv.date})`,
+          `เงินสด: ฿${cashTotal.toLocaleString()}`,
+          `เงินโอน: ฿${transferTotal.toLocaleString()}`,
+          ...(cardTotal > 0 ? [`บัตรเครดิต: ฿${cardTotal.toLocaleString()}`] : []),
+          `รวมทั้งหมด: ฿${sumReceipts(todayReceipts).toLocaleString()}`,
+        ].join('\n');
+
+        const message = `\n[ออก${typeName}ใหม่]\nรหัส: ${newInv.id}\nลูกค้า: ${newInv.customer}\nรถ: ${newInv.vehicleModel} (${newInv.licensePlate})\n\nรายการ:\n${itemsList}\n\nยอดรวม: ฿${total}\nวิธีชำระ: ${newInv.paymentMethod || '-'}\nสถานะ: ${newInv.status}\n\n--------------------\n${dailySummary}`;
+
         const notifyUrl = window.location.hostname.includes('netlify.app') 
           ? '/.netlify/functions/notify' 
           : '/api/notify';
