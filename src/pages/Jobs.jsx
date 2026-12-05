@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { localToday } from '../utils/date';
 import { Header } from '../components/Header';
 import { Plus, Search, Edit2, Trash2, Eye, X } from 'lucide-react';
 
@@ -86,7 +87,7 @@ export const Jobs = () => {
         issue: formData.issue,
         estimatedPrice: formData.estimatedPrice,
         status: formData.status,
-        date: new Date().toISOString().split('T')[0]
+        date: localToday()
       };
       setJobs([newJob, ...jobs]);
     } else if (modalMode === 'edit') {

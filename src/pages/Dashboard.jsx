@@ -1,5 +1,6 @@
 import { Header } from '../components/Header';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { localToday } from '../utils/date';
 
 export const Dashboard = () => {
   const [jobs] = useLocalStorage('motofix_jobs', []);
@@ -12,7 +13,7 @@ export const Dashboard = () => {
   const lowStock = parts.filter(p => p.stock <= p.minStock).length;
   
   // Compute today's revenue
-  const today = new Date().toISOString().split('T')[0];
+  const today = localToday();
   const todayRevenue = invoices
     .filter(inv => inv.status === 'ชำระแล้ว' && inv.date === today)
     .reduce((sum, inv) => {

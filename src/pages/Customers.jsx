@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { localToday } from '../utils/date';
 import { Header } from '../components/Header';
 import { Plus, Search, Edit2, Trash2, Eye, X, Users, Car, Phone, History, ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -184,8 +185,8 @@ export const Customers = () => {
         note: formData.note,
         vehicles: cleanVehicles,
         totalJobs: 0,
-        lastVisit: new Date().toISOString().split('T')[0],
-        createdAt: new Date().toISOString().split('T')[0],
+        lastVisit: localToday(),
+        createdAt: localToday(),
       };
       setCustomers([newCustomer, ...customers]);
     } else if (modalMode === 'edit') {

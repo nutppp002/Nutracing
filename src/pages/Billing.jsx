@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { localToday } from '../utils/date';
 import { Header } from '../components/Header';
 import { Plus, Search, Eye, Trash2, X, Printer, CheckCircle, Edit } from 'lucide-react';
 
@@ -67,7 +68,7 @@ export const Billing = () => {
     receiptPrefix: 'REC-',
   });
   const [inventoryParts] = useLocalStorage('motofix_inventory', []);
-  const todayDate = new Date().toISOString().split('T')[0];
+  const todayDate = localToday();
   const [search, setSearch] = useState('');
   const [startDate, setStartDate] = useState(todayDate);
   const [endDate, setEndDate] = useState(todayDate);
@@ -156,23 +157,27 @@ export const Billing = () => {
       ));
     } else {
       const typePrefix = formData.type === 'receipt' ? (settings.receiptPrefix || 'REC-') : (settings.invoicePrefix || 'INV-');
+      const today = localToday();
+      const year = today.slice(0, 4);
       const sameTypeInvoices = invoices.filter(i => i.type === formData.type);
-      
+
+      // นับเลขต่อจากเอกสารประเภทเดียวกันของปีนี้เท่านั้น (ขึ้นปีใหม่เริ่ม 001)
       let maxNumber = 0;
+      const yearPattern = new RegExp(`-${year}-(\\d+)$`);
       sameTypeInvoices.forEach(inv => {
-        const match = inv.id.match(/-(\d+)$/);
+        const match = inv.id.match(yearPattern);
         if (match) {
           const num = parseInt(match[1], 10);
           if (num > maxNumber) maxNumber = num;
         }
       });
-      
-      const newId = `${typePrefix}2026-${String(maxNumber + 1).padStart(3, '0')}`;
-      
+
+      const newId = `${typePrefix}${year}-${String(maxNumber + 1).padStart(3, '0')}`;
+
       const newInv = {
         id: newId,
         ...formData,
-        date: new Date().toISOString().split('T')[0],
+        date: today,
         status: formData.type === 'receipt' ? 'ชำระแล้ว' : 'รอชำระ',
       };
       setInvoices([newInv, ...invoices]);
@@ -211,7 +216,17 @@ export const Billing = () => {
             targetId: settings.lineTargetId, 
             message 
           })
-        }).catch(err => console.error('LINE Messaging API Error:', err));
+        })
+          .then(async res => {
+            if (!res.ok) {
+              const detail = await res.text().catch(() => '');
+              throw new Error(`HTTP ${res.status} ${detail}`);
+            }
+          })
+          .catch(err => {
+            console.error('LINE Messaging API Error:', err);
+            alert(`บันทึก ${newInv.id} เรียบร้อย แต่ส่งข้อความเข้า LINE ไม่สำเร็จ\nกรุณาตรวจสอบ LINE Target ID / Token ในหน้าตั้งค่า และบอทยังอยู่ในกลุ่ม\n\nรายละเอียด: ${err.message}`);
+          });
       }
     }
     closeModal();
