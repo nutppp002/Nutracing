@@ -17,7 +17,7 @@ const defaultSettings = {
 };
 
 export const Settings = () => {
-  const [settings, setSettings] = useLocalStorage('motofix_settings', defaultSettings);
+  const [settings, , , patchSettings] = useLocalStorage('motofix_settings', defaultSettings);
   const [formData, setFormData] = useState(settings);
   const [savedMessage, setSavedMessage] = useState(false);
 
@@ -34,7 +34,17 @@ export const Settings = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await setSettings(formData);
+    // บันทึกเฉพาะช่องที่ผู้ใช้แก้จริง เพื่อไม่ให้ค่าเก่าในเครื่องนี้ไปทับค่าที่เครื่องอื่นเพิ่งบันทึก
+    const changes = {};
+    Object.keys(formData).forEach(k => {
+      if (formData[k] !== settings[k]) changes[k] = formData[k];
+    });
+    try {
+      await patchSettings(changes);
+    } catch {
+      alert('บันทึกการตั้งค่าไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+      return;
+    }
     triggerRefresh();
     setSavedMessage(true);
     setTimeout(() => setSavedMessage(false), 3000);

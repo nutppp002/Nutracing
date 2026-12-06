@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { db } from '../firebase';
-import { doc, setDoc, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, onSnapshot } from 'firebase/firestore';
 
 export function triggerRefresh() {
   window.dispatchEvent(new CustomEvent('motofix_refresh'));
@@ -75,5 +75,35 @@ export function useLocalStorage(key, initialValue) {
     }
   };
 
-  return [storedValue, setValue, isLoaded];
+  // อัปเดตเฉพาะบางช่องของ object (เช่น settings) ใน Firestore
+  // ช่องอื่นที่เครื่องนี้ไม่ได้แก้จะไม่ถูกเขียนทับ แม้ข้อมูลในเครื่องจะเก่า
+  const patchValue = async (partial) => {
+    const keys = Object.keys(partial || {});
+    if (keys.length === 0) return;
+    try {
+      const next = { ...storedValue, ...partial };
+      setStoredValue(next);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(key, JSON.stringify(next));
+      }
+      const docRef = doc(db, 'appData', key);
+      const updates = {};
+      keys.forEach(k => { updates[`value.${k}`] = partial[k]; });
+      try {
+        await updateDoc(docRef, updates);
+      } catch (err) {
+        // ยังไม่มีเอกสาร: สร้างใหม่ทั้งก้อน
+        if (err?.code === 'not-found') {
+          await setDoc(docRef, { value: next }, { merge: true });
+        } else {
+          throw err;
+        }
+      }
+    } catch (error) {
+      console.error("Error writing to Firestore:", error);
+      throw error;
+    }
+  };
+
+  return [storedValue, setValue, isLoaded, patchValue];
 }
