@@ -3,6 +3,7 @@ import { Header } from '../components/Header';
 import { useLocalStorage, triggerRefresh } from '../hooks/useLocalStorage';
 import { Save, Store, MapPin, Phone, FileText, Palette, Users as UsersIcon, Shield } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { serverTimestamp } from 'firebase/firestore';
 
 const defaultSettings = {
   storeName: 'บริษัท โอ๊โท โมโต เวลธ์ จำกัด',
@@ -46,8 +47,11 @@ export const Settings = () => {
       changes.lineTargetIdChangedBy = currentUser?.name || currentUser?.username || '-';
       changes.lineTargetIdChangedDevice = navigator.userAgent.slice(0, 150);
     }
+    // Firestore Rules ยอมให้เปลี่ยน Target ID เฉพาะเมื่อ lineTargetIdUpdatedAt เป็นเวลาของ server ณ ตอนบันทึก
+    // (โค้ดเวอร์ชันเก่า เช่น MotoFixHost.exe ทำแบบนี้ไม่ได้ จึงเขียนทับรหัสไม่ได้)
+    const serverOnly = 'lineTargetId' in changes ? { lineTargetIdUpdatedAt: serverTimestamp() } : {};
     try {
-      await patchSettings(changes);
+      await patchSettings(changes, serverOnly);
     } catch {
       alert('บันทึกการตั้งค่าไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
       return;

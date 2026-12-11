@@ -77,7 +77,8 @@ export function useLocalStorage(key, initialValue) {
 
   // อัปเดตเฉพาะบางช่องของ object (เช่น settings) ใน Firestore
   // ช่องอื่นที่เครื่องนี้ไม่ได้แก้จะไม่ถูกเขียนทับ แม้ข้อมูลในเครื่องจะเก่า
-  const patchValue = async (partial) => {
+  // serverOnly: ช่องที่ส่งไป Firestore อย่างเดียว (เช่น serverTimestamp()) ไม่เก็บลงเครื่อง
+  const patchValue = async (partial, serverOnly = {}) => {
     const keys = Object.keys(partial || {});
     if (keys.length === 0) return;
     try {
@@ -89,6 +90,7 @@ export function useLocalStorage(key, initialValue) {
       const docRef = doc(db, 'appData', key);
       const updates = {};
       keys.forEach(k => { updates[`value.${k}`] = partial[k]; });
+      Object.keys(serverOnly).forEach(k => { updates[`value.${k}`] = serverOnly[k]; });
       try {
         await updateDoc(docRef, updates);
       } catch (err) {
