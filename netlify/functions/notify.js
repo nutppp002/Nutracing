@@ -11,7 +11,11 @@ export const handler = async function (event, context) {
 
   try {
     const body = JSON.parse(event.body);
-    const { channelToken, targetId, message } = body;
+    // ถ้าตั้งค่า LINE_CHANNEL_TOKEN / LINE_TARGET_ID ไว้ใน Netlify จะใช้ค่านั้นก่อนเสมอ
+    // (ค่าจากหน้าเว็บจะถูกใช้เฉพาะเมื่อไม่ได้ตั้งไว้)
+    const channelToken = process.env.LINE_CHANNEL_TOKEN || body.channelToken;
+    const targetId = process.env.LINE_TARGET_ID || body.targetId;
+    const { message } = body;
 
     if (!channelToken || !targetId || !message) {
       return {

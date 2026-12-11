@@ -18,6 +18,7 @@ const defaultSettings = {
 
 export const Settings = () => {
   const [settings, , , patchSettings] = useLocalStorage('motofix_settings', defaultSettings);
+  const { currentUser } = useAuth();
   const [formData, setFormData] = useState(settings);
   const [savedMessage, setSavedMessage] = useState(false);
 
@@ -39,6 +40,12 @@ export const Settings = () => {
     Object.keys(formData).forEach(k => {
       if (formData[k] !== settings[k]) changes[k] = formData[k];
     });
+    // เก็บประวัติว่าใคร/เครื่องไหนเปลี่ยน LINE Target ID เพื่อใช้ตรวจสอบย้อนหลัง
+    if ('lineTargetId' in changes) {
+      changes.lineTargetIdChangedAt = new Date().toLocaleString('th-TH');
+      changes.lineTargetIdChangedBy = currentUser?.name || currentUser?.username || '-';
+      changes.lineTargetIdChangedDevice = navigator.userAgent.slice(0, 150);
+    }
     try {
       await patchSettings(changes);
     } catch {
@@ -114,7 +121,7 @@ export const Settings = () => {
                 <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Store size={16} /> LINE Messaging API (Channel Access Token)
                 </label>
-                <input type="password" name="lineChannelToken" value={formData.lineChannelToken || ''} onChange={handleChange} className="form-control" placeholder="ใส่ Channel Access Token (Long-lived) จาก LINE Developers" />
+                <input type="password" autoComplete="new-password" name="lineChannelToken" value={formData.lineChannelToken || ''} onChange={handleChange} className="form-control" placeholder="ใส่ Channel Access Token (Long-lived) จาก LINE Developers" />
                 <small style={{ color: 'var(--text-muted)' }}>* จำเป็นต้องใช้คู่กับ Target ID ด้านล่าง</small>
               </div>
 
@@ -122,8 +129,13 @@ export const Settings = () => {
                 <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Store size={16} /> LINE Target ID (User ID / Group ID)
                 </label>
-                <input type="text" name="lineTargetId" value={formData.lineTargetId || ''} onChange={handleChange} className="form-control" placeholder="ใส่ User ID หรือ Group ID ที่ต้องการส่งข้อความไป" />
+                <input type="text" autoComplete="off" name="lineTargetId" value={formData.lineTargetId || ''} onChange={handleChange} className="form-control" placeholder="ใส่ User ID หรือ Group ID ที่ต้องการส่งข้อความไป" />
                 <small style={{ color: 'var(--text-muted)' }}>* เช่น U123... หรือ C123... (หากไม่ต้องการแจ้งเตือนให้เว้นว่างไว้)</small>
+                {settings.lineTargetIdChangedAt && (
+                  <small style={{ display: 'block', color: 'var(--text-muted)' }}>
+                    แก้ไขล่าสุด: {settings.lineTargetIdChangedAt} โดย {settings.lineTargetIdChangedBy}
+                  </small>
+                )}
               </div>
             </div>
 
