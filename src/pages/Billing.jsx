@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { localToday } from '../utils/date';
+import { buildDailySummary } from '../utils/dailySummary';
 import { Header } from '../components/Header';
-import { Plus, Search, Eye, Trash2, X, Printer, CheckCircle, Edit } from 'lucide-react';
+import { Plus, Search, Eye, Trash2, X, Printer, CheckCircle, Edit, Send } from 'lucide-react';
 
 const initialInvoices = [
   {
@@ -181,55 +182,46 @@ export const Billing = () => {
         status: formData.type === 'receipt' ? 'ชำระแล้ว' : 'รอชำระ',
       };
       setInvoices([newInv, ...invoices]);
-
-      // LINE Notify Logic
-      if (settings.lineChannelToken && settings.lineTargetId) {
-        const total = calcTotal(newInv.items).toLocaleString();
-        const typeName = newInv.type === 'receipt' ? 'ใบเสร็จรับเงิน' : 'ใบแจ้งหนี้';
-        const itemsList = newInv.items.map(item => `- ${item.description} (x${item.qty})`).join('\n');
-
-        // สรุปยอดใบเสร็จของวันนี้ แยกตามวิธีชำระ (รวมใบที่เพิ่งออก)
-        const todayReceipts = [newInv, ...invoices].filter(i => i.type === 'receipt' && i.date === newInv.date);
-        const sumReceipts = (list) => list.reduce((s, i) => s + calcTotal(i.items), 0);
-        const cashTotal = sumReceipts(todayReceipts.filter(i => (i.paymentMethod || 'เงินสด') === 'เงินสด'));
-        const transferTotal = sumReceipts(todayReceipts.filter(i => i.paymentMethod === 'โอนเงิน'));
-        const cardTotal = sumReceipts(todayReceipts.filter(i => i.paymentMethod === 'บัตรเครดิต'));
-        const dailySummary = [
-          `สรุปยอดวันนี้ (${newInv.date})`,
-          `เงินสด: ฿${cashTotal.toLocaleString()}`,
-          `เงินโอน: ฿${transferTotal.toLocaleString()}`,
-          ...(cardTotal > 0 ? [`บัตรเครดิต: ฿${cardTotal.toLocaleString()}`] : []),
-          `รวมทั้งหมด: ฿${sumReceipts(todayReceipts).toLocaleString()}`,
-        ].join('\n');
-
-        const message = `\n[ออก${typeName}ใหม่]\nรหัส: ${newInv.id}\nลูกค้า: ${newInv.customer}\nรถ: ${newInv.vehicleModel} (${newInv.licensePlate})\n\nรายการ:\n${itemsList}\n\nยอดรวม: ฿${total}\nวิธีชำระ: ${newInv.paymentMethod || '-'}\nสถานะ: ${newInv.status}\n\n--------------------\n${dailySummary}`;
-
-        const notifyUrl = window.location.hostname.includes('netlify.app') 
-          ? '/.netlify/functions/notify' 
-          : '/api/notify';
-
-        fetch(notifyUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            channelToken: settings.lineChannelToken, 
-            targetId: settings.lineTargetId, 
-            message 
-          })
-        })
-          .then(async res => {
-            if (!res.ok) {
-              const detail = await res.text().catch(() => '');
-              throw new Error(`HTTP ${res.status} ${detail}`);
-            }
-          })
-          .catch(err => {
-            console.error('LINE Messaging API Error:', err);
-            alert(`บันทึก ${newInv.id} เรียบร้อย แต่ส่งข้อความเข้า LINE ไม่สำเร็จ\nกรุณาตรวจสอบ LINE Target ID / Token ในหน้าตั้งค่า และบอทยังอยู่ในกลุ่ม\n\nรายละเอียด: ${err.message}`);
-          });
-      }
+      // ไม่ส่ง LINE ทุกใบแล้ว: ส่งสรุปยอดวันละครั้ง (อัตโนมัติ 21:00 น. หรือกดปุ่ม "ส่งสรุปยอดเข้า LINE")
     }
     closeModal();
+  };
+
+  // ส่งสรุปยอดใบเสร็จของวันนี้เข้า LINE (กดเอง)
+  const [sendingSummary, setSendingSummary] = useState(false);
+  const sendDailySummary = async () => {
+    if (!settings.lineChannelToken || !settings.lineTargetId) {
+      alert('ยังไม่ได้ตั้งค่า LINE Channel Token / Target ID ในหน้าตั้งค่า');
+      return;
+    }
+    const { message, count } = buildDailySummary(invoices, todayDate);
+    if (!window.confirm(`ส่งสรุปยอดวันนี้ (${count} ใบ) เข้ากลุ่ม LINE?\n\n${message}`)) return;
+
+    const notifyUrl = window.location.hostname.includes('netlify.app')
+      ? '/.netlify/functions/notify'
+      : '/api/notify';
+    setSendingSummary(true);
+    try {
+      const res = await fetch(notifyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channelToken: settings.lineChannelToken,
+          targetId: settings.lineTargetId,
+          message,
+        }),
+      });
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status} ${detail}`);
+      }
+      alert('ส่งสรุปยอดเข้า LINE เรียบร้อย');
+    } catch (err) {
+      console.error('LINE Messaging API Error:', err);
+      alert(`ส่งสรุปยอดเข้า LINE ไม่สำเร็จ\nกรุณาตรวจสอบ LINE Target ID / Token ในหน้าตั้งค่า และบอทยังอยู่ในกลุ่ม\n\nรายละเอียด: ${err.message}`);
+    } finally {
+      setSendingSummary(false);
+    }
   };
 
   const markAsPaid = (id) => {
@@ -304,6 +296,9 @@ export const Billing = () => {
           <div style={{ display: 'flex', gap: '1rem', flexShrink: 0 }}>
             <button className="btn btn-secondary" onClick={() => openModal('summary')} style={{ borderColor: 'var(--success)', color: 'var(--success)' }}>
               <Printer size={18} /> พิมพ์ใบนำส่งเงิน
+            </button>
+            <button className="btn btn-secondary" onClick={sendDailySummary} disabled={sendingSummary} style={{ borderColor: '#06c755', color: '#06c755' }} title="ส่งสรุปยอดใบเสร็จของวันนี้เข้ากลุ่ม LINE (ระบบส่งอัตโนมัติทุกวัน 21:00 น. ด้วย)">
+              <Send size={18} /> {sendingSummary ? 'กำลังส่ง...' : 'ส่งสรุปยอดเข้า LINE'}
             </button>
             <button className="btn btn-primary" onClick={() => openModal('add')}>
               <Plus size={18} /> ออกเอกสารใหม่
